@@ -4,3 +4,4 @@ flask-login
 authlib
 python-dotenv
 requests
+gunicorn
