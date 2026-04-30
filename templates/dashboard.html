@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyTrack — Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="dashboard-page">
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-logo">📚</span>
+            <span class="nav-title">StudyTrack</span>
+        </div>
+        <div class="nav-user">
+            {% if user.picture %}
+            <img src="{{ user.picture }}" alt="{{ user.name }}" class="avatar">
+            {% else %}
+            <div class="avatar-placeholder">{{ user.name[0] }}</div>
+            {% endif %}
+            <span class="nav-name">{{ user.name }}</span>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Sign out</a>
+        </div>
+    </nav>
+
+    <div class="dashboard">
+
+        <!-- Stats Row -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">☀️</div>
+                <div class="stat-body">
+                    <div class="stat-value" id="today-minutes">{{ user.today_minutes() }}</div>
+                    <div class="stat-label">minutes today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🔥</div>
+                <div class="stat-body">
+                    <div class="stat-value" id="streak-days">{{ user.streak_days() }}</div>
+                    <div class="stat-label">day streak</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-body">
+                    <div class="stat-value" id="week-minutes">{{ (user.week_minutes() // 60) }}h {{ (user.week_minutes() % 60) }}m</div>
+                    <div class="stat-label">this week</div>
+                </div>
+            </div>
+            <div class="stat-card goal-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-body">
+                    <div class="stat-value" id="goal-percent">
+                        {{ [[(user.today_minutes() * 100 // user.daily_goal_minutes), 100] | min, 0] | max }}%
+                    </div>
+                    <div class="stat-label">of daily goal ({{ user.daily_goal_minutes }}m)</div>
+                    <div class="goal-bar">
+                        <div class="goal-fill" id="goal-fill"
+                            style="width: {{ [[user.today_minutes() * 100 // user.daily_goal_minutes, 100] | min, 0] | max }}%">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+
+            <!-- Timer Section -->
+            <div class="card timer-card">
+                <h2 class="card-title">Study Timer</h2>
+                <div class="timer-display" id="timer-display">00:00:00</div>
+                <div class="timer-subject" id="timer-subject-display"></div>
+
+                <div class="timer-controls" id="timer-idle">
+                    <input type="text" id="subject-input" class="input" placeholder="What are you studying? (optional)" maxlength="80">
+                    <button class="btn btn-primary btn-lg" onclick="startSession()">
+                        ▶ Start Session
+                    </button>
+                </div>
+
+                <div class="timer-controls hidden" id="timer-active">
+                    <textarea id="notes-input" class="input" placeholder="Add notes about this session (optional)" rows="2"></textarea>
+                    <button class="btn btn-danger btn-lg" onclick="stopSession()">
+                        ⏹ Stop Session
+                    </button>
+                </div>
+
+                <div id="session-toast" class="session-toast hidden"></div>
+            </div>
+
+            <!-- Weekly Chart -->
+            <div class="card chart-card">
+                <h2 class="card-title">Last 7 Days</h2>
+                <div class="chart-wrapper">
+                    <canvas id="weeklyChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Bottom Grid -->
+        <div class="bottom-grid">
+
+            <!-- Recent Sessions -->
+            <div class="card sessions-card">
+                <h2 class="card-title">Recent Sessions</h2>
+                <div class="sessions-list" id="sessions-list">
+                    {% if recent_sessions %}
+                        {% for sess in recent_sessions %}
+                        <div class="session-item">
+                            <div class="session-info">
+                                <span class="session-subject">{{ sess.subject }}</span>
+                                <span class="session-date">{{ sess.start_time.strftime('%b %d, %H:%M') }}</span>
+                            </div>
+                            <div class="session-right">
+                                <span class="session-duration">{{ sess.duration_minutes }}m</span>
+                                {% if sess.notes %}
+                                <span class="session-notes" title="{{ sess.notes }}">📝</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <p>No sessions yet. Start your first one!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Study Buddies Leaderboard -->
+            <div class="card leaderboard-card">
+                <h2 class="card-title">Study Buddies</h2>
+                <div id="leaderboard-list" class="leaderboard-list">
+                    <div class="loading">Loading...</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Settings & Invite Row -->
+        <div class="settings-row">
+
+            <!-- Settings -->
+            <div class="card settings-card">
+                <h2 class="card-title">⚙️ Settings</h2>
+
+                <div class="setting-group">
+                    <label class="setting-label">Daily goal (minutes)</label>
+                    <div class="setting-row">
+                        <input type="number" id="goal-input" class="input input-sm"
+                            value="{{ user.daily_goal_minutes }}" min="1" max="1440">
+                        <button class="btn btn-secondary" onclick="saveGoal()">Save</button>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label">Study reminders</label>
+                    <p class="setting-hint">Add times separated by commas (e.g. 09:00,14:00,20:00)</p>
+                    <div class="setting-row">
+                        <input type="text" id="reminders-input" class="input input-sm"
+                            value="{{ user.reminder_times }}" placeholder="09:00,20:00">
+                        <button class="btn btn-secondary" onclick="saveReminders()">Save</button>
+                    </div>
+                    <button class="btn btn-outline btn-sm" id="notif-btn" onclick="requestNotifications()">
+                        🔔 Enable Browser Notifications
+                    </button>
+                </div>
+            </div>
+
+            <!-- Invite Friends -->
+            <div class="card invite-card">
+                <h2 class="card-title">👥 Invite Study Buddy</h2>
+                <p class="card-subtitle">Invite a friend to StudyTrack and see each other's progress!</p>
+
+                <div class="setting-group">
+                    <label class="setting-label">Friend's email address</label>
+                    <div class="setting-row">
+                        <input type="email" id="invite-email" class="input input-sm" placeholder="friend@example.com">
+                        <button class="btn btn-primary" onclick="sendInvite()">Invite</button>
+                    </div>
+                </div>
+
+                <div id="invite-result" class="invite-result hidden">
+                    <p class="invite-label">Share this link with your friend:</p>
+                    <div class="invite-link-row">
+                        <input type="text" id="invite-link" class="input input-sm" readonly>
+                        <button class="btn btn-secondary" onclick="copyInviteLink()">Copy</button>
+                    </div>
+                    <p class="invite-note">Link expires after use. Your friend must sign in with the invited email.</p>
+                </div>
+
+                {% if friends %}
+                <div class="friends-list">
+                    <p class="setting-label">Your buddies ({{ friends|length }})</p>
+                    {% for friend in friends %}
+                    <div class="friend-item">
+                        {% if friend.picture %}
+                        <img src="{{ friend.picture }}" alt="{{ friend.name }}" class="avatar-sm">
+                        {% else %}
+                        <div class="avatar-placeholder-sm">{{ friend.name[0] }}</div>
+                        {% endif %}
+                        <span>{{ friend.name }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const weeklyData = {{ weekly_data | safe }};
+        const activeSessionStart = {{ ('"' + active_session.start_time.isoformat() + '"') | safe if active_session else 'null' }};
+        const activeSessionSubject = {{ ('"' + (active_session.subject or '') + '"') | safe if active_session else 'null' }};
+        const reminderTimesInit = "{{ user.reminder_times }}";
+        const dailyGoal = {{ user.daily_goal_minutes }};
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

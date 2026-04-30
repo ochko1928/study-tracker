@@ -1,0 +1,20 @@
+/home/ochko/study_tracker/venv/lib/python3.12/site-packages/authlib/_joserfc_helpers.py:8: AuthlibDeprecationWarning: authlib.jose module is deprecated, please use joserfc instead.
+It will be compatible before version 2.0.0.
+  from authlib.jose import ECKey
+ * Serving Flask app 'app'
+ * Debug mode: on
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+[33mPress CTRL+C to quit[0m
+ * Restarting with stat
+/home/ochko/study_tracker/venv/lib/python3.12/site-packages/authlib/_joserfc_helpers.py:8: AuthlibDeprecationWarning: authlib.jose module is deprecated, please use joserfc instead.
+It will be compatible before version 2.0.0.
+  from authlib.jose import ECKey
+ * Debugger is active!
+ * Debugger PIN: 105-004-930
+127.0.0.1 - - [30/Apr/2026 20:10:12] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [30/Apr/2026 20:10:12] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+127.0.0.1 - - [30/Apr/2026 20:10:21] "[32mGET /auth/google HTTP/1.1[0m" 302 -
+127.0.0.1 - - [30/Apr/2026 20:10:28] "[32mGET /auth/google/callback?state=UbHuAp4yEtXXE588oVzr96da8bX3PB&iss=https://accounts.google.com&code=4/0AeoWuM84QpIyaUbR4a7m1WPL-9AShKrFtPUZVhup06kTcew6j7YJq8JwRJu53ylJA9us5g&scope=email+profile+https://www.googleapis.com/auth/userinfo.profile+https://www.googleapis.com/auth/userinfo.email+openid&authuser=0&prompt=consent HTTP/1.1[0m" 302 -
+127.0.0.1 - - [30/Apr/2026 20:10:29] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [30/Apr/2026 20:10:29] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
