@@ -2,6 +2,7 @@ from flask import Flask, redirect, url_for, session as flask_session, render_tem
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from authlib.integrations.flask_client import OAuth
+from werkzeug.middleware.proxy_fix import ProxyFix
 from datetime import datetime, timedelta, date
 import os
 import secrets
@@ -11,6 +12,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.secret_key = os.getenv('SECRET_KEY', secrets.token_hex(32))
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///study_tracker.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
@@ -152,7 +154,7 @@ def login():
 
 @app.route('/auth/google')
 def auth_google():
-    redirect_uri = url_for('auth_google_callback', _external=True)
+    redirect_uri = url_for('auth_google_callback', _external=True, _scheme='https') if os.environ.get('RENDER') else url_for('auth_google_callback', _external=True)
     return google.authorize_redirect(redirect_uri)
 
 
